@@ -1,8 +1,12 @@
 
-name: Build Evolution Baccarat Analyzer V2
+name: Build Evolution Baccarat Analyzer V4
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'EvolutionBaccaratAnalyzer_Integrated_V4_Source.zip'
+      - '.github/workflows/build-apk.yml'
 
 permissions:
   contents: read
@@ -30,41 +34,27 @@ jobs:
           yes | "$SDKMANAGER" --licenses || true
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Extract V2 Project
+      - name: Extract V4 Project
         run: |
-          unzip EvolutionBaccaratAnalyzer_V2_Preview_PhoneBuild.zip
+          test -f EvolutionBaccaratAnalyzer_Integrated_V4_Source.zip
+          unzip -q EvolutionBaccaratAnalyzer_Integrated_V4_Source.zip
+          mv EvolutionBaccaratAnalyzer_V4 EvolutionBaccaratAnalyzer
 
-      - name: Set Java and Kotlin Targets
+      - name: Verify Project Files
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
+          test -f EvolutionBaccaratAnalyzer/settings.gradle.kts
+          test -f EvolutionBaccaratAnalyzer/app/build.gradle.kts
+          test -f EvolutionBaccaratAnalyzer/app/src/main/AndroidManifest.xml
 
-          p = Path("EvolutionBaccaratAnalyzer/app/build.gradle.kts")
-          s = p.read_text()
-
-          s = s.replace(
-              "    compileSdk = 35",
-              """    compileSdk = 35
-              compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
-              kotlinOptions {
-                  jvmTarget = "17"
-              }"""
-          )
-
-          p.write_text(s)
-          PY
-
-      - name: Build V2 APK
+      - name: Build V4 APK
         run: |
           cd EvolutionBaccaratAnalyzer
           gradle --no-daemon assembleDebug
 
-      - name: Upload V2 APK
+      - name: Upload V4 APK
         uses: actions/upload-artifact@v4
         with:
-          name: EvolutionBaccaratAnalyzer-V2
+          name: EvolutionBaccaratAnalyzer-V4-APK
           path: EvolutionBaccaratAnalyzer/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
           
